@@ -34,5 +34,9 @@ export const api = {
   getDocument: (id: number) => request<DocumentFull>(`/documents/${id}`),
   updateDocument: (id: number, patch: { title?: string; content_html?: string }) =>
     request<DocumentFull>(`/documents/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  listShares: (id: number) => request<User[]>(`/documents/${id}/shares`),
+  grantShare: (id: number, username: string) =>
+    request<User[]>(`/documents/${id}/shares`, { method: 'POST', body: JSON.stringify({ username }) }),
+  revokeShare: (id: number, userId: number) => request<User[]>(`/documents/${id}/shares/${userId}`, { method: 'DELETE' }),
   deleteDocument: (id: number) => request<void>(`/documents/${id}`, { method: 'DELETE' }),
 }

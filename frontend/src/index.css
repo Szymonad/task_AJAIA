@@ -17,3 +17,11 @@ button:hover { background: #f3f4f6; }
 h2 { font-size: 1rem; margin: 24px 0 8px; }
 button.primary { background: #0969da; border-color: #0969da; color: #fff; }
 button.primary:hover { background: #0860ca; }
+.overlay { position: fixed; inset: 0; z-index: 10; background: rgb(0 0 0 / 0.3); display: grid; place-items: center; }
+.dialog { background: #fff; border-radius: 8px; padding: 20px; width: min(420px, 92vw); }
+.dialog h2 { margin-top: 0; }
+.share-list { list-style: none; padding: 0; }
+.share-list li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+.share-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; background: #ddf4ff; color: #0969da; }
