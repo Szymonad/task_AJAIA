@@ -94,8 +94,9 @@ export default function Editor() {
   // Leaving the page by any route (browser Back, sign out): flush pending edits.
   useEffect(() => () => {
     window.clearTimeout(timer.current)
-    if (dirty.current && !blocked.current) void runSave()
-  }, [runSave])
+    // through the queue, so it never races a PATCH that is already in flight
+    if (dirty.current && !blocked.current) void save()
+  }, [save])
 
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => { if (dirty.current || saveState === 'saving') e.preventDefault() }

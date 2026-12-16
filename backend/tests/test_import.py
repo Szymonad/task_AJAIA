@@ -47,3 +47,19 @@ def test_rejects_unsupported_corrupt_empty_and_large(alice):
 
 def test_import_requires_login(make_client):
     assert upload(make_client(), "a.txt", b"hi").status_code == 401
+
+
+def test_docx_zip_bomb_rejected(alice):
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("word/document.xml", b"A" * (25 * 1024 * 1024))
+    assert len(buf.getvalue()) < 2 * 1024 * 1024  # small on the wire
+    assert upload(alice, "bomb.docx", buf.getvalue()).status_code == 400
+
+
+def test_oversized_body_rejected_before_handler(alice):
+    res = alice.post("/api/documents/import", content=b"x" * (3 * 1024 * 1024),
+                     headers={"content-type": "multipart/form-data; boundary=b"})
+    assert res.status_code == 413

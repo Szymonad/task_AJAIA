@@ -14,4 +14,5 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 SESSION_MAX_AGE = 7 * 24 * 3600
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+MAX_DOCX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024  # zip-bomb guard
 IMPORT_EXTENSIONS = (".txt", ".md", ".docx")

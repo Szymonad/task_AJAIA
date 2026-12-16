@@ -5,11 +5,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.config import FRONTEND_DIST
+from app.config import FRONTEND_DIST, MAX_UPLOAD_BYTES
 from sqlalchemy.orm import Session
 
 from app.db import Base, engine
 from app.routes import auth, documents, shares, uploads
+from app.limits import BodySizeLimit
 from app.seed import seed_users
 
 
@@ -22,6 +23,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Docs", lifespan=lifespan)
+# Multipart bodies are spooled to disk before the handler runs, so the size cap must sit in front of it.
+app.add_middleware(BodySizeLimit, path="/api/documents/import", max_bytes=MAX_UPLOAD_BYTES + 64 * 1024)
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(shares.router)

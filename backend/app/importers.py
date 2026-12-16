@@ -1,12 +1,13 @@
 """Convert an uploaded file into sanitized editor HTML."""
 import html
 import io
+import zipfile
 from pathlib import PurePath
 
 import mammoth
 import markdown
 
-from app.config import IMPORT_EXTENSIONS
+from app.config import IMPORT_EXTENSIONS, MAX_DOCX_UNCOMPRESSED_BYTES
 from app.sanitize import clean_html
 
 
@@ -27,6 +28,13 @@ def _txt_to_html(text: str) -> str:
 
 
 def _docx_to_html(data: bytes) -> str:
+    # A 2 MB .docx can inflate to gigabytes; check before mammoth unpacks it into memory.
+    try:
+        unpacked = sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(data)).infolist())
+    except zipfile.BadZipFile:
+        raise ImportErrorBadFile("Could not read this .docx file")
+    if unpacked > MAX_DOCX_UNCOMPRESSED_BYTES:
+        raise ImportErrorBadFile("This .docx file is too large once unpacked")
     try:
         return mammoth.convert_to_html(io.BytesIO(data)).value
     except Exception:  # mammoth raises zipfile/KeyError/etc. for corrupt files
