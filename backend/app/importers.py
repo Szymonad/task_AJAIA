@@ -7,7 +7,7 @@ from pathlib import PurePath
 import mammoth
 import markdown
 
-from app.config import IMPORT_EXTENSIONS, MAX_DOCX_UNCOMPRESSED_BYTES
+from app.config import IMPORT_EXTENSIONS, MAX_CONTENT_CHARS, MAX_DOCX_UNCOMPRESSED_BYTES
 from app.sanitize import clean_html
 
 
@@ -58,4 +58,7 @@ def file_to_document(filename: str, data: bytes) -> tuple[str, str]:
         body = _txt_to_html(_decode_text(data))
 
     title = (path.stem.strip() or "Imported document")[:200]
-    return title, clean_html(body)
+    content = clean_html(body)
+    if len(content) > MAX_CONTENT_CHARS:
+        raise ImportErrorBadFile("This file is too long to edit once converted")
+    return title, content

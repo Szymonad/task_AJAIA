@@ -2,6 +2,8 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.config import MAX_CONTENT_CHARS
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -16,7 +18,7 @@ class DocumentCreate(BaseModel):
 
 class DocumentUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
-    content_html: str | None = Field(default=None, max_length=1_000_000)
+    content_html: str | None = Field(default=None, max_length=MAX_CONTENT_CHARS)
     base_version: int | None = None  # version the client edited; mismatch -> 409
 
     @model_validator(mode="after")

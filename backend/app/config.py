@@ -16,3 +16,5 @@ SESSION_MAX_AGE = 7 * 24 * 3600
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_DOCX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024  # zip-bomb guard
 IMPORT_EXTENSIONS = (".txt", ".md", ".docx")
+# Saved content limit; imports must fit under it too, or the new document could never be saved.
+MAX_CONTENT_CHARS = 1_000_000

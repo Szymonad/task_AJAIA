@@ -63,3 +63,10 @@ def test_oversized_body_rejected_before_handler(alice):
     res = alice.post("/api/documents/import", content=b"x" * (3 * 1024 * 1024),
                      headers={"content-type": "multipart/form-data; boundary=b"})
     assert res.status_code == 413
+
+
+def test_import_longer_than_save_limit_rejected(alice):
+    # Under the 2 MB upload cap, but the HTML would exceed what a later save accepts.
+    data = b"word " * 300_000
+    assert len(data) < 2 * 1024 * 1024
+    assert upload(alice, "long.txt", data).status_code == 400

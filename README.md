@@ -50,7 +50,7 @@ Single-process mode (as in production): run `npm run build` in `frontend/`, then
 cd backend
 pytest -q
 ```
-30 tests cover access control (owner / shared / stranger), sharing and revoke, conflict detection, HTML sanitizing (XSS), and import of each format plus rejection paths (wrong type, corrupt or zip-bomb .docx, empty, non-UTF-8, oversize, anonymous).
+31 tests cover access control (owner / shared / stranger), sharing and revoke, conflict detection, HTML sanitizing (XSS), and import of each format plus rejection paths (wrong type, corrupt or zip-bomb .docx, empty, non-UTF-8, oversize, too long once converted, anonymous).
 
 ## Configuration
 | Variable | Default | Purpose |

@@ -11,7 +11,7 @@
 | Setup and run instructions | [README.md](README.md) |
 | Architecture note | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | AI workflow note | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) |
-| Automated tests (30) | `backend/tests/` |
+| Automated tests (31) | `backend/tests/` |
 | Deployment config | `Dockerfile`, `render.yaml` |
 | Walkthrough video URL | [VIDEO_URL.txt](VIDEO_URL.txt) |
 
