@@ -1,40 +1,35 @@
-# AI-Native Full Stack Developer Assignment — Submission
+# Submission: AI-Native Full Stack Developer Assignment
 
-**Candidate:** _name_
-**Time spent:** _hh:mm of 240 min_
-**Repository / demo:** _link_
+**Live product:** LIVE_URL. Sign in as `alice`, `bob` or `carol` (no password). The first load can take about a minute on the free tier.
+**Walkthrough video:** see [VIDEO_URL.txt](VIDEO_URL.txt)
+**Source:** this folder (also on GitHub: https://github.com/Szymonad/task_AJAIA)
 
-## 1. Problem understanding
-- What is being asked (1–3 sentences)
-- Assumptions made where the brief was ambiguous
+## What is included
+| Item | Location |
+|---|---|
+| Source code | `backend/` (FastAPI), `frontend/` (React + TipTap) |
+| Setup and run instructions | [README.md](README.md) |
+| Architecture note | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| AI workflow note | [docs/AI_WORKFLOW.md](docs/AI_WORKFLOW.md) |
+| Automated tests (30) | `backend/tests/` |
+| Deployment config | `Dockerfile`, `render.yaml` |
+| Walkthrough video URL | [VIDEO_URL.txt](VIDEO_URL.txt) |
 
-## 2. Approach & decisions
-| Decision | Options considered | Choice | Why |
-|---|---|---|---|
-| | | | |
+## What works end to end
+- Create, rename, edit, delete and reopen documents; formatting persists after refresh.
+- Bold, italic, underline, H1–H3, bulleted and numbered lists.
+- Debounced autosave with a visible status; conflict detection between collaborators.
+- Import of `.txt`, `.md` and `.docx` into a new document (limits stated in the UI).
+- Sharing: owner grants or revokes; "My documents" vs "Shared with me"; owner-only delete and share.
+- Deployed: Render (Docker) + Neon Postgres.
 
-## 3. Architecture
-- Stack and why
-- Main modules / data flow (diagram if useful)
+## What is incomplete or simplified
+- Mock authentication (seeded users, no passwords), by design per the brief.
+- Concurrent edits are detected and rejected, not merged.
+- Images and tables in imported files are dropped.
 
-## 4. Implementation
-- What was built (feature list)
-- How to run it locally
-
-```bash
-# setup and run commands
-```
-
-## 5. Quality
-- Tests (what is covered, how to run)
-- Security considerations (input validation, secrets, auth)
-- Known limitations
-
-## 6. AI leverage
-Summary of how AI was used. Full log: [docs/AI_USAGE.md](docs/AI_USAGE.md).
-- Tools used and for what
-- Where AI output was rejected or corrected, and why
-
-## 7. Trade-offs & next steps
-- What was cut to fit the time limit
-- What I would do with more time (prioritised)
+## Next 2–4 hours
+1. Real-time collaboration with Yjs + TipTap Collaboration (replaces the 409 flow with true merging and presence).
+2. Viewer vs editor roles in sharing.
+3. Alembic migrations, and Playwright E2E tests for the share and conflict flows.
+4. Export to PDF and Markdown, plus version history (we already store a version counter).

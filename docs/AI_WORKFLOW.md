@@ -30,6 +30,15 @@ My role was scope, architecture and trade-off decisions, plus accepting or rejec
 - **Bug found by my own E2E test, missed by the reviewer and the unit tests:** TipTap's `setEditable(true)` emits an update by default. Simply *opening* a document triggered a save and bumped its version, which would raise false conflicts for collaborators. Fixed with `setEditable(true, false)` and verified in the browser.
 - **UI bug found in the browser:** the share dialog rendered *under* the editor (missing `z-index`), so its buttons could not be clicked. Unit tests cannot catch this.
 
+- **Second review round (after S4)** found issues that neither I nor the tests had considered:
+  - A **zip bomb**: a 2 MB `.docx` can inflate to gigabytes inside the parser. Fixed with an unpacked-size check.
+  - **Uploads spooled to disk before the size check.** Fixed with an ASGI middleware cap.
+  - A **race in the version check** (check-then-write). Fixed with an atomic `UPDATE … WHERE version = :base`.
+- **Reviewer suggestions I decided on.**
+  - Made `base_version` mandatory for content saves, so the API cannot bypass conflict detection.
+  - Added recovery for a lost save response, which would otherwise cause a false conflict.
+  - Stated the import limits (no images or tables) in the UI.
+
 ## How correctness was verified
 - **pytest** (in-memory SQLite) covering access control, sharing, revoke, conflict detection, sanitizing (XSS), and import of every format plus rejection paths (wrong type, corrupt docx, empty file, non-UTF-8, over 2 MB, anonymous).
 - **Real-browser E2E** after each slice: sign in, create, format, autosave, reload, share, a second user's view, and a forced conflict between two users.
