@@ -2,13 +2,20 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, type DocumentFull } from '../api'
+import { api, ApiError, type DocumentFull } from '../api'
 import ShareDialog from '../components/ShareDialog'
 import Toolbar from '../components/Toolbar'
 
 const AUTOSAVE_MS = 800
-type SaveState = 'saved' | 'dirty' | 'saving' | 'error'
-const SAVE_LABEL: Record<SaveState, string> = { saved: 'All changes saved', dirty: 'Unsaved changes', saving: 'Saving…', error: 'Save failed, retrying on next edit' }
+type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict' | 'signed-out'
+const SAVE_LABEL: Record<SaveState, string> = {
+  saved: 'All changes saved',
+  dirty: 'Unsaved changes',
+  saving: 'Saving…',
+  error: 'Save failed. Will retry on your next edit.',
+  conflict: 'Not saved: someone else changed this document.',
+  'signed-out': 'Not saved: your session expired.',
+}
 
 export default function Editor() {
   const id = Number(useParams().id)
@@ -18,42 +25,80 @@ export default function Editor() {
   const [loadError, setLoadError] = useState('')
   const [saveState, setSaveState] = useState<SaveState>('saved')
   const [sharing, setSharing] = useState(false)
+
+  // Refs, not state: the save queue must see current values without re-rendering.
   const timer = useRef<number | undefined>(undefined)
+  const latestHtml = useRef('')
+  const dirty = useRef(false)
+  const version = useRef(0)
+  const blocked = useRef(false) // conflict / signed out: stop autosaving until the user acts
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true))
 
   const editor = useEditor({
     extensions: [StarterKit],
     content: '',
-    onUpdate: () => {
+    editable: false, // until the document is loaded, so nothing typed early gets overwritten
+    onUpdate: ({ editor: e }) => {
+      latestHtml.current = e.getHTML()
+      dirty.current = true
+      if (blocked.current) return
       setSaveState('dirty')
       window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => void saveContent(), AUTOSAVE_MS)
+      timer.current = window.setTimeout(() => void save(), AUTOSAVE_MS)
     },
   })
 
-  const saveContent = useCallback(async () => {
-    if (!editor) return
-    window.clearTimeout(timer.current)
+  // One PATCH at a time, always with the newest HTML and the version it was based on.
+  const runSave = useCallback(async (): Promise<boolean> => {
+    if (!dirty.current) return true
+    if (blocked.current) return false
+    dirty.current = false
     setSaveState('saving')
     try {
-      await api.updateDocument(id, { content_html: editor.getHTML() })
-      setSaveState('saved')
-    } catch {
-      setSaveState('error')
+      const saved = await api.updateDocument(id, { content_html: latestHtml.current, base_version: version.current })
+      version.current = saved.version
+      setSaveState(dirty.current ? 'dirty' : 'saved')
+      return !dirty.current
+    } catch (e) {
+      dirty.current = true
+      const status = e instanceof ApiError ? e.status : 0
+      if (status === 409 || status === 401) blocked.current = true
+      setSaveState(status === 409 ? 'conflict' : status === 401 ? 'signed-out' : 'error')
+      return false
     }
-  }, [editor, id])
+  }, [id])
 
-  useEffect(() => {
+  const save = useCallback(() => {
+    window.clearTimeout(timer.current)
+    queue.current = queue.current.then(runSave)
+    return queue.current
+  }, [runSave])
+
+  const load = useCallback(() => {
     api.getDocument(id).then(d => {
       setDoc(d)
       setTitle(d.title)
+      version.current = d.version
+      latestHtml.current = d.content_html
+      dirty.current = false
+      blocked.current = false
+      setSaveState('saved')
       // emitUpdate: false -> loading content must not trigger an autosave
       editor?.commands.setContent(d.content_html, { emitUpdate: false })
+      editor?.setEditable(true, false) // second arg: do not emit an update (it would autosave)
     }).catch(e => setLoadError(e.message))
   }, [id, editor])
 
-  // Warn before closing the tab with pending edits.
+  useEffect(load, [load])
+
+  // Leaving the page by any route (browser Back, sign out): flush pending edits.
+  useEffect(() => () => {
+    window.clearTimeout(timer.current)
+    if (dirty.current && !blocked.current) void runSave()
+  }, [runSave])
+
   useEffect(() => {
-    const handler = (e: BeforeUnloadEvent) => { if (saveState !== 'saved') e.preventDefault() }
+    const handler = (e: BeforeUnloadEvent) => { if (dirty.current || saveState === 'saving') e.preventDefault() }
     window.addEventListener('beforeunload', handler)
     return () => window.removeEventListener('beforeunload', handler)
   }, [saveState])
@@ -63,7 +108,8 @@ export default function Editor() {
     if (!doc || next === doc.title) return
     if (!next) { setTitle(doc.title); return }
     try {
-      setDoc(await api.updateDocument(id, { title: next }))
+      const updated = await api.updateDocument(id, { title: next })
+      setDoc(d => d && { ...d, title: updated.title })
     } catch (e) {
       setTitle(doc.title)
       setLoadError(`Rename failed: ${(e as Error).message}`)
@@ -74,6 +120,7 @@ export default function Editor() {
     if (!confirm('Delete this document? This cannot be undone.')) return
     try {
       await api.deleteDocument(id)
+      dirty.current = false
       navigate('/')
     } catch (e) {
       setLoadError(`Delete failed: ${(e as Error).message}`)
@@ -81,7 +128,9 @@ export default function Editor() {
   }
 
   async function back() {
-    if (saveState !== 'saved') await saveContent()
+    const ok = await save()
+    if (!ok && !confirm('Your latest changes are not saved. Leave and lose them?')) return
+    dirty.current = false
     navigate('/')
   }
 
@@ -101,9 +150,20 @@ export default function Editor() {
         {doc?.is_owner && <button onClick={remove}>Delete</button>}
       </header>
       {loadError && <p className="error">{loadError}</p>}
+      {saveState === 'conflict' && (
+        <div className="banner" role="alert">
+          Someone else saved this document while you were editing. Your last changes were not saved.
+          Copy anything you need, then <button onClick={load}>Load latest version</button>
+        </div>
+      )}
+      {saveState === 'signed-out' && (
+        <div className="banner" role="alert">
+          Your session expired. Copy your latest changes, then <Link to="/login">sign in again</Link>.
+        </div>
+      )}
       {editor && <Toolbar editor={editor} />}
       <EditorContent editor={editor} className="editor" />
-      <p className={`muted save-state ${saveState}`} aria-live="polite">{SAVE_LABEL[saveState]}</p>
+      <p className={`muted save-state ${saveState}`} aria-live="polite">{doc ? SAVE_LABEL[saveState] : 'Loading…'}</p>
       {sharing && <ShareDialog docId={id} onClose={() => setSharing(false)} />}
     </main>
   )

@@ -59,3 +59,21 @@ def test_deleting_document_removes_shares(shared_doc):
     doc_id, alice, bob, _ = shared_doc
     assert alice.delete(f"/api/documents/{doc_id}").status_code == 204
     assert bob.get("/api/documents").json() == []
+
+
+def test_concurrent_edit_is_rejected_not_lost(shared_doc):
+    doc_id, alice, bob, _ = shared_doc
+    v = alice.get(f"/api/documents/{doc_id}").json()["version"]
+
+    assert alice.patch(f"/api/documents/{doc_id}", json={"content_html": "<p>alice</p>", "base_version": v}).status_code == 200
+    stale = bob.patch(f"/api/documents/{doc_id}", json={"content_html": "<p>bob</p>", "base_version": v})
+
+    assert stale.status_code == 409
+    assert alice.get(f"/api/documents/{doc_id}").json()["content_html"] == "<p>alice</p>"
+
+
+def test_rename_does_not_bump_version(shared_doc):
+    doc_id, alice, bob, _ = shared_doc
+    v = alice.get(f"/api/documents/{doc_id}").json()["version"]
+    alice.patch(f"/api/documents/{doc_id}", json={"title": "Renamed"})
+    assert bob.patch(f"/api/documents/{doc_id}", json={"content_html": "<p>ok</p>", "base_version": v}).status_code == 200

@@ -40,3 +40,7 @@ def test_other_users_document_is_invisible(make_client):
     assert bob.patch(f"/api/documents/{doc['id']}", json={"title": "x"}).status_code == 404
     assert bob.delete(f"/api/documents/{doc['id']}").status_code == 404
     assert bob.get("/api/documents").json() == []
+
+
+def test_unknown_api_path_is_404_not_spa(alice):
+    assert alice.get("/api/does-not-exist").status_code == 404

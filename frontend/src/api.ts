@@ -1,6 +1,6 @@
 export type User = { id: number; username: string; display_name: string }
 export type DocumentSummary = { id: number; title: string; updated_at: string; owner: User; is_owner: boolean }
-export type DocumentFull = DocumentSummary & { content_html: string }
+export type DocumentFull = DocumentSummary & { content_html: string; version: number }
 
 export class ApiError extends Error {
   status: number
@@ -32,7 +32,7 @@ export const api = {
   listDocuments: () => request<DocumentSummary[]>('/documents'),
   createDocument: (title: string) => request<DocumentFull>('/documents', { method: 'POST', body: JSON.stringify({ title }) }),
   getDocument: (id: number) => request<DocumentFull>(`/documents/${id}`),
-  updateDocument: (id: number, patch: { title?: string; content_html?: string }) =>
+  updateDocument: (id: number, patch: { title?: string; content_html?: string; base_version?: number }) =>
     request<DocumentFull>(`/documents/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   listShares: (id: number) => request<User[]>(`/documents/${id}/shares`),
   grantShare: (id: number, username: string) =>

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -46,7 +46,10 @@ def update_document(doc_id: int, body: DocumentUpdate, user: User = Depends(curr
     if body.title is not None:
         doc.title = body.title
     if body.content_html is not None:
+        if body.base_version is not None and body.base_version != doc.version:
+            raise HTTPException(409, "This document was changed by someone else")
         doc.content_html = clean_html(body.content_html)
+        doc.version += 1
     db.commit()
     return _out(doc, user)
 

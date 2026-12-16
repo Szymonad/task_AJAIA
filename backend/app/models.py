@@ -25,6 +25,8 @@ class Document(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     content_html: Mapped[str] = mapped_column(Text, default="")
+    # Bumped on every content write; clients send it back to detect concurrent edits.
+    version: Mapped[int] = mapped_column(default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     owner: Mapped[User] = relationship(lazy="joined")
