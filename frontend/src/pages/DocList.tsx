@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type DocumentSummary } from '../api'
+import ImportButton from '../components/ImportButton'
 import { useSession } from '../session'
 
 function DocSection({ title, docs, empty }: { title: string; docs: DocumentSummary[]; empty: string }) {
@@ -54,9 +55,11 @@ export default function DocList() {
         <h1>Documents</h1>
         <span className="muted">{user?.display_name}</span>
         <button onClick={signOut}>Sign out</button>
+        <ImportButton onError={setError} />
         <button className="primary" onClick={create}>New document</button>
       </header>
-      {error && <p className="error">{error}</p>}
+      <p className="muted">Import turns a .txt, .md or .docx file (max 2 MB) into a new editable document.</p>
+      {error && <p className="error" role="alert">{error}</p>}
       <DocSection title="My documents" docs={docs.filter(d => d.is_owner)} empty="You have no documents yet." />
       <DocSection title="Shared with me" docs={docs.filter(d => !d.is_owner)} empty="Nothing has been shared with you." />
     </main>

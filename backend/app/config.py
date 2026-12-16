@@ -12,3 +12,6 @@ FRONTEND_DIST = os.getenv("FRONTEND_DIST", os.path.join(os.path.dirname(__file__
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-secret-change-me")
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 SESSION_MAX_AGE = 7 * 24 * 3600
+
+MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+IMPORT_EXTENSIONS = (".txt", ".md", ".docx")

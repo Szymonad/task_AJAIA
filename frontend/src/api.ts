@@ -38,5 +38,10 @@ export const api = {
   grantShare: (id: number, username: string) =>
     request<User[]>(`/documents/${id}/shares`, { method: 'POST', body: JSON.stringify({ username }) }),
   revokeShare: (id: number, userId: number) => request<User[]>(`/documents/${id}/shares/${userId}`, { method: 'DELETE' }),
+  importDocument: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<DocumentFull>('/documents/import', { method: 'POST', body: form })
+  },
   deleteDocument: (id: number) => request<void>(`/documents/${id}`, { method: 'DELETE' }),
 }

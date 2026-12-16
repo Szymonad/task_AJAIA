@@ -9,7 +9,7 @@ from app.config import FRONTEND_DIST
 from sqlalchemy.orm import Session
 
 from app.db import Base, engine
-from app.routes import auth, documents, shares
+from app.routes import auth, documents, shares, uploads
 from app.seed import seed_users
 
 
@@ -25,6 +25,7 @@ app = FastAPI(title="Docs", lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(shares.router)
+app.include_router(uploads.router)
 
 
 @app.get("/api/health")
