@@ -54,19 +54,38 @@ export default function Editor() {
     if (blocked.current) return false
     dirty.current = false
     setSaveState('saving')
+    const sent = latestHtml.current
     try {
-      const saved = await api.updateDocument(id, { content_html: latestHtml.current, base_version: version.current })
+      const saved = await api.updateDocument(id, { content_html: sent, base_version: version.current })
       version.current = saved.version
       setSaveState(dirty.current ? 'dirty' : 'saved')
       return !dirty.current
     } catch (e) {
-      dirty.current = true
       const status = e instanceof ApiError ? e.status : 0
+      if (status === 409 && await isOwnEarlierSave(sent)) {
+        // Our previous save landed but its response was lost: not a real conflict.
+        setSaveState(dirty.current ? 'dirty' : 'saved')
+        if (dirty.current) timer.current = window.setTimeout(() => void save(), AUTOSAVE_MS)
+        return !dirty.current
+      }
+      dirty.current = true
       if (status === 409 || status === 401) blocked.current = true
       setSaveState(status === 409 ? 'conflict' : status === 401 ? 'signed-out' : 'error')
       return false
     }
   }, [id])
+
+  // On 409: if the server already holds exactly what we sent, adopt its version instead of reporting a conflict.
+  async function isOwnEarlierSave(sent: string): Promise<boolean> {
+    try {
+      const current = await api.getDocument(id)
+      if (current.content_html !== sent) return false
+      version.current = current.version
+      return true
+    } catch {
+      return false
+    }
+  }
 
   const save = useCallback(() => {
     window.clearTimeout(timer.current)

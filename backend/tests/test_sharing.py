@@ -12,7 +12,7 @@ def shared_doc(make_client):
 def test_shared_user_can_read_and_edit(shared_doc):
     doc_id, alice, bob, _ = shared_doc
 
-    assert bob.patch(f"/api/documents/{doc_id}", json={"content_html": "<p>bob was here</p>"}).status_code == 200
+    assert bob.patch(f"/api/documents/{doc_id}", json={"content_html": "<p>bob was here</p>", "base_version": 1}).status_code == 200
     assert alice.get(f"/api/documents/{doc_id}").json()["content_html"] == "<p>bob was here</p>"
 
 

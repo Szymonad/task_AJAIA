@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class UserOut(BaseModel):
@@ -18,6 +18,13 @@ class DocumentUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     content_html: str | None = Field(default=None, max_length=1_000_000)
     base_version: int | None = None  # version the client edited; mismatch -> 409
+
+    @model_validator(mode="after")
+    def content_needs_base_version(self):
+        # Without it a client could bypass conflict detection and overwrite others' edits.
+        if self.content_html is not None and self.base_version is None:
+            raise ValueError("base_version is required when saving content")
+        return self
 
 
 class DocumentSummary(BaseModel):

@@ -21,5 +21,5 @@ def test_javascript_links_removed():
 
 def test_patch_endpoint_sanitizes(alice):
     doc = alice.post("/api/documents", json={"title": "t"}).json()
-    saved = alice.patch(f"/api/documents/{doc['id']}", json={"content_html": "<p>ok<script>x</script></p>"}).json()
+    saved = alice.patch(f"/api/documents/{doc['id']}", json={"content_html": "<p>ok<script>x</script></p>", "base_version": doc["version"]}).json()
     assert saved["content_html"] == "<p>ok</p>"

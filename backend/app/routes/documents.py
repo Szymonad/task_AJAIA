@@ -46,9 +46,7 @@ def update_document(doc_id: int, body: DocumentUpdate, user: User = Depends(curr
     if body.content_html is not None:
         # Compare-and-set in one UPDATE, so two concurrent saves of the same
         # base version cannot both pass the check.
-        stmt = update(Document).where(Document.id == doc_id)
-        if body.base_version is not None:
-            stmt = stmt.where(Document.version == body.base_version)
+        stmt = update(Document).where(Document.id == doc_id, Document.version == body.base_version)
         result = db.execute(stmt.values(
             content_html=clean_html(body.content_html), version=Document.version + 1, updated_at=utcnow(),
         ))

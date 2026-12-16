@@ -58,7 +58,7 @@ export default function DocList() {
         <ImportButton onError={setError} />
         <button className="primary" onClick={create}>New document</button>
       </header>
-      <p className="muted">Import turns a .txt, .md or .docx file (max 2 MB) into a new editable document.</p>
+      <p className="muted">Import turns a .txt, .md or .docx file (max 2 MB) into a new editable document. Text, headings (H1–H3), bold, italic, underline and lists are kept; images and tables are not imported.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <DocSection title="My documents" docs={docs.filter(d => d.is_owner)} empty="You have no documents yet." />
       <DocSection title="Shared with me" docs={docs.filter(d => !d.is_owner)} empty="Nothing has been shared with you." />

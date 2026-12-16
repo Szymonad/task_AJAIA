@@ -1,7 +1,7 @@
 def test_document_roundtrip(alice):
     created = alice.post("/api/documents", json={"title": "Plan"}).json()
 
-    alice.patch(f"/api/documents/{created['id']}", json={"content_html": "<p><strong>Hi</strong></p>"})
+    alice.patch(f"/api/documents/{created['id']}", json={"content_html": "<p><strong>Hi</strong></p>", "base_version": created["version"]})
     reopened = alice.get(f"/api/documents/{created['id']}").json()
 
     assert reopened["title"] == "Plan"
@@ -12,6 +12,11 @@ def test_document_roundtrip(alice):
 def test_rename(alice):
     doc = alice.post("/api/documents", json={"title": "Old"}).json()
     assert alice.patch(f"/api/documents/{doc['id']}", json={"title": "New"}).json()["title"] == "New"
+
+
+def test_content_without_base_version_rejected(alice):
+    doc = alice.post("/api/documents", json={"title": "t"}).json()
+    assert alice.patch(f"/api/documents/{doc['id']}", json={"content_html": "<p>x</p>"}).status_code == 422
 
 
 def test_empty_title_rejected(alice):
