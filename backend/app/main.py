@@ -6,17 +6,23 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import FRONTEND_DIST
+from sqlalchemy.orm import Session
+
 from app.db import Base, engine
-from app.routes import documents
+from app.routes import auth, documents
+from app.seed import seed_users
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        seed_users(db)
     yield
 
 
 app = FastAPI(title="Docs", lifespan=lifespan)
+app.include_router(auth.router)
 app.include_router(documents.router)
 
 

@@ -1,4 +1,5 @@
-export type DocumentSummary = { id: number; title: string; updated_at: string }
+export type User = { id: number; username: string; display_name: string }
+export type DocumentSummary = { id: number; title: string; updated_at: string; owner: User; is_owner: boolean }
 export type DocumentFull = DocumentSummary & { content_html: string }
 
 export class ApiError extends Error {
@@ -24,6 +25,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  users: () => request<User[]>('/users'),
+  me: () => request<User>('/me'),
+  login: (username: string) => request<User>('/login', { method: 'POST', body: JSON.stringify({ username }) }),
+  logout: () => request<void>('/logout', { method: 'POST' }),
   listDocuments: () => request<DocumentSummary[]>('/documents'),
   createDocument: (title: string) => request<DocumentFull>('/documents', { method: 'POST', body: JSON.stringify({ title }) }),
   getDocument: (id: number) => request<DocumentFull>(`/documents/${id}`),

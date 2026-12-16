@@ -2,11 +2,16 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-Title = Field(min_length=1, max_length=200)
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    username: str
+    display_name: str
 
 
 class DocumentCreate(BaseModel):
-    title: str = Title
+    title: str = Field(min_length=1, max_length=200)
 
 
 class DocumentUpdate(BaseModel):
@@ -19,6 +24,8 @@ class DocumentSummary(BaseModel):
     id: int
     title: str
     updated_at: datetime
+    owner: UserOut
+    is_owner: bool = False
 
 
 class DocumentOut(DocumentSummary):

@@ -1,51 +1,56 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.access import Need, get_document_for
+from app.auth import current_user
 from app.db import get_db
-from app.models import Document
+from app.models import Document, Share, User
 from app.schemas import DocumentCreate, DocumentOut, DocumentSummary, DocumentUpdate
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 
 
-def _get_or_404(db: Session, doc_id: int) -> Document:
-    doc = db.get(Document, doc_id)
-    if doc is None:
-        raise HTTPException(404, "Document not found")
-    return doc
+def _out(doc: Document, user: User, model=DocumentOut):
+    return model.model_validate(doc).model_copy(update={"is_owner": doc.owner_id == user.id})
 
 
 @router.get("", response_model=list[DocumentSummary])
-def list_documents(db: Session = Depends(get_db)):
-    return db.scalars(select(Document).order_by(Document.updated_at.desc())).all()
+def list_documents(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    shared_ids = select(Share.document_id).where(Share.user_id == user.id)
+    docs = db.scalars(
+        select(Document)
+        .where((Document.owner_id == user.id) | Document.id.in_(shared_ids))
+        .order_by(Document.updated_at.desc())
+    ).all()
+    return [_out(d, user, DocumentSummary) for d in docs]
 
 
 @router.post("", response_model=DocumentOut, status_code=201)
-def create_document(body: DocumentCreate, db: Session = Depends(get_db)):
-    doc = Document(title=body.title, content_html="")
+def create_document(body: DocumentCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    doc = Document(title=body.title, content_html="", owner_id=user.id)
     db.add(doc)
     db.commit()
-    return doc
+    return _out(doc, user)
 
 
 @router.get("/{doc_id}", response_model=DocumentOut)
-def get_document(doc_id: int, db: Session = Depends(get_db)):
-    return _get_or_404(db, doc_id)
+def get_document(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return _out(get_document_for(db, user, doc_id, Need.EDIT), user)
 
 
 @router.patch("/{doc_id}", response_model=DocumentOut)
-def update_document(doc_id: int, body: DocumentUpdate, db: Session = Depends(get_db)):
-    doc = _get_or_404(db, doc_id)
+def update_document(doc_id: int, body: DocumentUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    doc = get_document_for(db, user, doc_id, Need.EDIT)
     if body.title is not None:
         doc.title = body.title
     if body.content_html is not None:
         doc.content_html = body.content_html
     db.commit()
-    return doc
+    return _out(doc, user)
 
 
 @router.delete("/{doc_id}", status_code=204)
-def delete_document(doc_id: int, db: Session = Depends(get_db)):
-    db.delete(_get_or_404(db, doc_id))
+def delete_document(doc_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(get_document_for(db, user, doc_id, Need.OWNER))
     db.commit()

@@ -1,10 +1,33 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type DocumentSummary } from '../api'
+import { useSession } from '../session'
+
+function DocSection({ title, docs, empty }: { title: string; docs: DocumentSummary[]; empty: string }) {
+  return (
+    <section>
+      <h2>{title}</h2>
+      {docs.length === 0 ? <p className="muted">{empty}</p> : (
+        <ul className="doc-list">
+          {docs.map(d => (
+            <li key={d.id}>
+              <Link to={`/doc/${d.id}`}>{d.title}</Link>
+              <span className="muted">
+                {!d.is_owner && <>Owner: {d.owner.display_name} · </>}
+                {new Date(d.updated_at).toLocaleString()}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 export default function DocList() {
   const [docs, setDocs] = useState<DocumentSummary[]>([])
   const [error, setError] = useState('')
+  const { user, setUser } = useSession()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -20,22 +43,22 @@ export default function DocList() {
     }
   }
 
+  async function signOut() {
+    await api.logout()
+    setUser(null)
+  }
+
   return (
     <main className="page">
       <header className="bar">
         <h1>Documents</h1>
-        <button onClick={create}>New document</button>
+        <span className="muted">{user?.display_name}</span>
+        <button onClick={signOut}>Sign out</button>
+        <button className="primary" onClick={create}>New document</button>
       </header>
       {error && <p className="error">{error}</p>}
-      <ul className="doc-list">
-        {docs.map(d => (
-          <li key={d.id}>
-            <Link to={`/doc/${d.id}`}>{d.title}</Link>
-            <span className="muted">{new Date(d.updated_at).toLocaleString()}</span>
-          </li>
-        ))}
-      </ul>
-      {docs.length === 0 && !error && <p className="muted">No documents yet.</p>}
+      <DocSection title="My documents" docs={docs.filter(d => d.is_owner)} empty="You have no documents yet." />
+      <DocSection title="Shared with me" docs={docs.filter(d => !d.is_owner)} empty="Nothing has been shared with you." />
     </main>
   )
 }
