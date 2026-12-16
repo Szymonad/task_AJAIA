@@ -6,6 +6,7 @@ from app.access import Need, get_document_for
 from app.auth import current_user
 from app.db import get_db
 from app.models import Document, Share, User
+from app.sanitize import clean_html
 from app.schemas import DocumentCreate, DocumentOut, DocumentSummary, DocumentUpdate
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -45,7 +46,7 @@ def update_document(doc_id: int, body: DocumentUpdate, user: User = Depends(curr
     if body.title is not None:
         doc.title = body.title
     if body.content_html is not None:
-        doc.content_html = body.content_html
+        doc.content_html = clean_html(body.content_html)
     db.commit()
     return _out(doc, user)
 
