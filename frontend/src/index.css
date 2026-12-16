@@ -1,0 +1,13 @@
+:root { font-family: system-ui, sans-serif; color: #1f2328; background: #f6f8fa; }
+body { margin: 0; }
+.page { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.bar h1 { flex: 1; font-size: 1.25rem; margin: 0; }
+button { padding: 6px 12px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
+button:hover { background: #f3f4f6; }
+.muted { color: #656d76; font-size: 0.875rem; }
+.error { color: #cf222e; }
+.doc-list { list-style: none; padding: 0; }
+.doc-list li { display: flex; justify-content: space-between; padding: 10px 12px; background: #fff; border: 1px solid #d0d7de; border-radius: 6px; margin-bottom: 8px; }
+.editor .tiptap { min-height: 60vh; padding: 32px; background: #fff; border: 1px solid #d0d7de; border-radius: 6px; outline: none; }
+.editor .tiptap:focus { border-color: #0969da; }
