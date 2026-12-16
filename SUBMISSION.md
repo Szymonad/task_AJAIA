@@ -1,6 +1,6 @@
 # Submission: AI-Native Full Stack Developer Assignment
 
-**Live product:** LIVE_URL. Sign in as `alice`, `bob` or `carol` (no password). The first load can take about a minute on the free tier.
+**Live product:** https://ajaia-docs-hp5x.onrender.com. Sign in as `alice`, `bob` or `carol` (no password). The first load can take about a minute on the free tier.
 **Walkthrough video:** see [VIDEO_URL.txt](VIDEO_URL.txt)
 **Source:** this folder (also on GitHub: https://github.com/Szymonad/task_AJAIA)
 

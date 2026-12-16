@@ -2,7 +2,7 @@
 
 A small full-stack take on Google Docs: create, format, autosave, import and share documents.
 
-**Live demo:** LIVE_URL
+**Live demo:** https://ajaia-docs-hp5x.onrender.com
 > Hosted on Render's free tier. The first request after ~15 min of inactivity can take **about a minute** while the instance wakes up.
 
 ## Test accounts
